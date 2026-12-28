@@ -1,10 +1,6 @@
 /* STAGE. The small 3D engine behind every live scene.
    One hidden renderer draws all of them and copies each picture into its own canvas, so phones only carry one.
    If a browser can't do 3D, HAS3D is false and the page shows still pictures instead. */
-const page = document.documentElement;
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const isStill = () => reduced.matches || page.classList.contains("still");
-
 const Stage = (() => {
   let gl = null;
   try {

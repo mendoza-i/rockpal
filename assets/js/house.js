@@ -1,11 +1,11 @@
 /* THEIR HOUSE. A tiny room with real light painted onto it, once for each of six hours.
-   The room and its light are big, so they load only when someone scrolls near them. */
+   The room and its light are big, so they load only when someone opens this page. */
 const Home = (() => {
-  const day = document.getElementById("day"), buttons = [...day.querySelectorAll(".hours button")], house = day.querySelector(".house"), tip = house.querySelector(".tip");
+  const day = document.getElementById("house"), note = document.getElementById("hour-note"), buttons = [...day.querySelectorAll(".hours button")], house = day.querySelector(".house"), tip = house.querySelector(".tip");
   let hour = "09", chosen = false, room = null;
   const set = (h) => {
     hour = h; day.dataset.hour = h;
-    buttons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.hour === h));
+    buttons.forEach((b) => { b.setAttribute("aria-pressed", b.dataset.hour === h); if (b.dataset.hour === h) note.textContent = b.dataset.note; });
     room?.show(h);
   };
   buttons.forEach((b) => b.addEventListener("click", () => { chosen = true; set(b.dataset.hour); }));
@@ -21,13 +21,15 @@ const Home = (() => {
   const lights = {};
   window.houseLight = (h, src) => { const i = new Image(); lights[h] = { i, ready: new Promise((r) => { i.onload = r; }) }; i.src = src; };
 
-  const near = new IntersectionObserver(async ([e]) => {
-    if (!e.isIntersecting) return; near.disconnect();
+  let asked = false;
+  const fetchRoom = async () => {
+    if (asked) return; asked = true;
     try { await Promise.all([load("room"), load("light-" + hour)]); await build(); }
-    catch (why) { console.warn("The house stays a picture:", why); house.classList.add("flat"); return; }              // no luck? the still picture stays
+    catch (why) { console.warn("The house stays a picture:", why); return; }      // no luck? the still picture stays
     for (const b of buttons) if (!lights[b.dataset.hour]) await load("light-" + b.dataset.hour).catch(() => {});
-  }, { rootMargin: "900px" });
-  near.observe(house);
+  };
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) fetchRoom(); }).observe(house);
+  document.querySelectorAll('a[href="#house"]').forEach((a) => a.addEventListener("pointerenter", fetchRoom, { once: true }));   // a head start when someone points at the link
 
   async function build() {
     const canvas = document.getElementById("house-3d"), scene = new T.Scene(), camera = new T.PerspectiveCamera(22, 1, 1, 90), world = new T.Group(); scene.add(world);
@@ -56,10 +58,10 @@ const Home = (() => {
 
     const view = Stage.view({
       canvas, scene, camera,
-      fit: (w, h, c) => { const need = Math.max(13.1 / (w / h), 9.9); c.userData.d = need / 2 / Math.tan(c.fov * Math.PI / 360); },
+      fit: (w, h, c) => { const need = Math.max(12.9 / (w / h), 10.3); c.userData.d = need / 2 / Math.tan(c.fov * Math.PI / 360); },
       frame: (dt) => {
         clock += dt; if (!held) { angle += speed * dt; speed *= Math.exp(-3.4 * dt); if (angle < lo || angle > hi) { angle = T.MathUtils.clamp(angle, lo, hi); speed = 0; } }
-        const a = (31 - T.MathUtils.clamp(angle + (held ? 0 : Math.sin(clock * 0.35) * 3.5), lo - 3, hi + 3)) * Math.PI / 180, d = camera.userData.d, e = 0.44; camera.position.set(Math.sin(a) * Math.cos(e) * d, 1.55 + Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d); camera.lookAt(0, 1.55, 0); camera.updateMatrixWorld();
+        const a = (31 - T.MathUtils.clamp(angle + (held ? 0 : Math.sin(clock * 0.35) * 3.5), lo - 3, hi + 3)) * Math.PI / 180, d = camera.userData.d, e = 0.44; camera.position.set(Math.sin(a) * Math.cos(e) * d, 1.72 + Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d); camera.lookAt(0, 1.72, 0); camera.updateMatrixWorld();
         u.k.value = dt ? Math.min(1, u.k.value + dt / 1.1) : 1;
         const g = new T.Color(glow[hour]); tint.lerp(g, dt ? Math.min(1, dt * 3) : 1); frames.forEach((m) => m.color.copy(tint)); spark.color.copy(tint);
         pals.forEach((p) => Friends.see(p, dt, view));

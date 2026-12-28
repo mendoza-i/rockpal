@@ -3,7 +3,7 @@
    Sizes are in world units: a tall letter is 2 high. */
 const Hero = (() => {
   if (!Stage.ok) return null;
-  const T = THREE, canvas = document.getElementById("hero-3d"), hero = document.getElementById("home"), pitch = hero.querySelector(".pitch"), hint = hero.querySelector(".hint");
+  const T = THREE, canvas = document.getElementById("hero-3d"), hero = document.getElementById("hero"), pitch = hero.querySelector(".pitch"), hint = hero.querySelector(".hint");
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(20, 1, 0.5, 120), clamp = T.MathUtils.clamp;
   const { light, floor } = Stage.sun(scene, { x: -5, y: 11, z: 9, reach: 9.5, power: 1.9, map: 2048 });
   scene.remove(floor);
@@ -51,12 +51,10 @@ const Hero = (() => {
 
   /* ---- scenery ---- */
   const daisies = [], floaters = [];
-  for (let i = 0; i < 26; i++) { const m = new T.Mesh(Stage.shape(MODELS.wear.daisy), Stage.soft()); m.castShadow = m.receiveShadow = true; scene.add(m); daisies.push(m); }
+  for (let i = 0; i < 16; i++) { const m = new T.Mesh(Stage.shape(MODELS.wear.daisy), Stage.soft()); m.castShadow = m.receiveShadow = true; scene.add(m); daisies.push(m); }
   const cloud = (() => { const g = new T.Group(), m = Stage.puffy("#ffffff", { roughness: 1, clearcoat: 0, emissive: "#fff3f6", emissiveIntensity: 0.85 }), b = new T.SphereGeometry(1, 28, 20); for (const [x, y, z, r] of [[0, 0, 0, 1], [1.05, -0.2, 0.1, 0.74], [-1.05, -0.18, 0, 0.78], [0.45, 0.42, -0.1, 0.72], [1.8, -0.42, 0, 0.46], [-1.8, -0.4, 0.1, 0.48]]) { const s = new T.Mesh(b, m); s.position.set(x, y, z); s.scale.set(r, r * 0.92, r * 0.8); g.add(s); } return g; })();
   const addFloater = (thing, x, y, z, s, spin = 0) => { thing.scale.setScalar(s); scene.add(thing); floaters.push({ thing, x, y, z, s, spin, t: Math.random() * 9 }); };
   addFloater(cloud, -1, 0.80, -6, 0.92); addFloater(cloud.clone(), 1, 0.90, -7, 0.80);
-  const toy = (shape, color) => new T.Mesh(Stage.shape(MODELS.toys[shape]), Stage.puffy(color));
-  addFloater(toy("heart", "#ff6d92"), -0.86, 0.50, -1, 0.62, 0.35); addFloater(toy("star", "#ffd36b"), 0.86, 0.58, -1, 0.62, -0.3); addFloater(toy("heart", "#cbb6fb"), 0.95, 0.30, -2, 0.44, -0.4); addFloater(toy("star", "#ffffff"), -0.96, 0.28, -2, 0.42, 0.3);
 
   /* ---- layout: one line on wide screens, two lines on phones ---- */
   let two = null, base = 0, rowX = 0, rowW = 1, unit = 60, halfW = 6, view;
@@ -74,7 +72,7 @@ const Hero = (() => {
     roof.fill(FREE); speed.fill(0);
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     daisies.forEach((m, i) => {
-      const side = i % 2 ? 1 : -1, near = i < 14, x = near ? side * ((two ? 1.6 : 2.2) + rnd() * (two ? 1.9 : 6)) : side * (4 + rnd() * 9), z = near ? 1.9 + rnd() * 1.5 : -2.4 - rnd() * 5, s = near ? 0.34 + rnd() * 0.3 : 0.4 + rnd() * 0.3;
+      const side = i % 2 ? 1 : -1, near = i < 8, x = near ? side * ((two ? 1.6 : 2.2) + rnd() * (two ? 1.9 : 6)) : side * (4 + rnd() * 9), z = near ? 1.9 + rnd() * 1.5 : -2.4 - rnd() * 5, s = near ? 0.34 + rnd() * 0.3 : 0.4 + rnd() * 0.3;
       m.visible = !(two && x < 1.2 && z > 1.8);                         // leaves room for the hint on phones
       m.position.set(x, ground(x, z) + 0.05, z); m.scale.setScalar(s); m.rotation.set(0.38 + rnd() * 0.3, rnd() * 6, (rnd() - 0.5) * 0.5, "ZXY");
     });
