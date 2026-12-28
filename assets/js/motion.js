@@ -39,16 +39,17 @@ motionButton.addEventListener("click", () => {
 });
 reduced.addEventListener("change", () => { motionButton.hidden = reduced.matches; dispatchEvent(new Event("stillchange")); });
 
-/* Corner buttons: back to top and the main action appear after the first screen.
-   On phones they share one bar. Inside the adoption form, the bar's button finishes the form. */
+/* BACK TO TOP. It appears as soon as you leave the first screen, and steps aside when it would cover the form's button.
+   On phones it shares one bar with the main button. Inside the adoption form, the bar's button finishes the form. */
 {
   const dock = document.querySelector(".dock"), up = dock.querySelector(".up"), go = dock.querySelector(".go");
   const form = document.getElementById("papers"), send = document.getElementById("submit");
   let adopting = false;
   const update = () => {
-    const past = scrollY > innerHeight * 0.8, box = document.getElementById("adopt").getBoundingClientRect(), b = send.getBoundingClientRect();
+    const phone = innerWidth <= 640, past = scrollY > innerHeight * (phone ? 0.75 : 0.4), box = document.getElementById("adopt").getBoundingClientRect(), b = send.getBoundingClientRect();
     adopting = box.top < innerHeight * 0.55 && box.bottom > innerHeight * 0.4;
-    up.hidden = !past;
+    const covers = !phone && [...document.querySelectorAll("[data-keep-clear]")].some((el) => { const r = el.getBoundingClientRect(); return r.right > innerWidth - 206 && r.bottom > innerHeight - 88 && r.top < innerHeight - 16; });
+    up.hidden = !past || covers;
     go.hidden = !past || (b.top < innerHeight - 70 && b.bottom > 70);   // the form's own button is on screen
     go.textContent = adopting ? send.textContent : "Adopt a rock";
     dock.classList.toggle("on", past);
@@ -64,4 +65,19 @@ reduced.addEventListener("change", () => { motionButton.hidden = reduced.matches
     scrollTo({ top: 0, behavior: isStill() ? "auto" : "smooth" });
     document.querySelector(".top .logo").focus({ preventScroll: true });
   });
+}
+
+/* THE MENU. A button on phones and tablets. Everywhere, the link of the section you are in is marked. */
+{
+  const menu = document.getElementById("menu"), nav = document.getElementById("nav"), links = [...nav.querySelectorAll("a")];
+  const fold = (open) => { menu.setAttribute("aria-expanded", open); nav.classList.toggle("open", open); };
+  menu.addEventListener("click", () => fold(menu.getAttribute("aria-expanded") !== "true"));
+  nav.addEventListener("click", () => fold(false));
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("open")) { fold(false); menu.focus(); } });
+  addEventListener("pointerdown", (e) => { if (nav.classList.contains("open") && !e.target.closest(".top")) fold(false); });
+  const here = () => links.forEach((a) => {
+    const b = document.querySelector(a.getAttribute("href")).getBoundingClientRect(), line = innerHeight * 0.4;
+    b.top < line && b.bottom > line ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current");
+  });
+  addEventListener("scroll", here, { passive: true }); addEventListener("resize", here); here();
 }

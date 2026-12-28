@@ -3,7 +3,7 @@
    Sizes are in world units: a tall letter is 2 high. */
 const Hero = (() => {
   if (!Stage.ok) return null;
-  const T = THREE, canvas = document.getElementById("hero-3d"), hero = document.getElementById("hero"), pitch = hero.querySelector(".pitch"), hint = hero.querySelector(".hint");
+  const T = THREE, canvas = document.getElementById("hero-3d"), hero = document.getElementById("home"), pitch = hero.querySelector(".pitch"), hint = hero.querySelector(".hint");
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(20, 1, 0.5, 120), clamp = T.MathUtils.clamp;
   const { light, floor } = Stage.sun(scene, { x: -5, y: 11, z: 9, reach: 9.5, power: 1.9, map: 2048 });
   scene.remove(floor);
@@ -51,10 +51,12 @@ const Hero = (() => {
 
   /* ---- scenery ---- */
   const daisies = [], floaters = [];
-  for (let i = 0; i < 16; i++) { const m = new T.Mesh(Stage.shape(MODELS.wear.daisy), Stage.soft()); m.castShadow = m.receiveShadow = true; scene.add(m); daisies.push(m); }
+  for (let i = 0; i < 26; i++) { const m = new T.Mesh(Stage.shape(MODELS.wear.daisy), Stage.soft()); m.castShadow = m.receiveShadow = true; scene.add(m); daisies.push(m); }
   const cloud = (() => { const g = new T.Group(), m = Stage.puffy("#ffffff", { roughness: 1, clearcoat: 0, emissive: "#fff3f6", emissiveIntensity: 0.85 }), b = new T.SphereGeometry(1, 28, 20); for (const [x, y, z, r] of [[0, 0, 0, 1], [1.05, -0.2, 0.1, 0.74], [-1.05, -0.18, 0, 0.78], [0.45, 0.42, -0.1, 0.72], [1.8, -0.42, 0, 0.46], [-1.8, -0.4, 0.1, 0.48]]) { const s = new T.Mesh(b, m); s.position.set(x, y, z); s.scale.set(r, r * 0.92, r * 0.8); g.add(s); } return g; })();
   const addFloater = (thing, x, y, z, s, spin = 0) => { thing.scale.setScalar(s); scene.add(thing); floaters.push({ thing, x, y, z, s, spin, t: Math.random() * 9 }); };
   addFloater(cloud, -1, 0.80, -6, 0.92); addFloater(cloud.clone(), 1, 0.90, -7, 0.80);
+  const toy = (shape, color) => new T.Mesh(Stage.shape(MODELS.toys[shape]), Stage.puffy(color));
+  addFloater(toy("heart", "#ff6d92"), -0.86, 0.50, -1, 0.62, 0.35); addFloater(toy("star", "#ffd36b"), 0.86, 0.58, -1, 0.62, -0.3); addFloater(toy("heart", "#cbb6fb"), 0.95, 0.30, -2, 0.44, -0.4); addFloater(toy("star", "#ffffff"), -0.96, 0.28, -2, 0.42, 0.3);
 
   /* ---- layout: one line on wide screens, two lines on phones ---- */
   let two = null, base = 0, rowX = 0, rowW = 1, unit = 60, halfW = 6, view;
@@ -72,7 +74,7 @@ const Hero = (() => {
     roof.fill(FREE); speed.fill(0);
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     daisies.forEach((m, i) => {
-      const side = i % 2 ? 1 : -1, near = i < 8, x = near ? side * ((two ? 1.6 : 2.2) + rnd() * (two ? 1.9 : 6)) : side * (4 + rnd() * 9), z = near ? 1.9 + rnd() * 1.5 : -2.4 - rnd() * 5, s = near ? 0.34 + rnd() * 0.3 : 0.4 + rnd() * 0.3;
+      const side = i % 2 ? 1 : -1, near = i < 14, x = near ? side * ((two ? 1.6 : 2.2) + rnd() * (two ? 1.9 : 6)) : side * (4 + rnd() * 9), z = near ? 1.9 + rnd() * 1.5 : -2.4 - rnd() * 5, s = near ? 0.34 + rnd() * 0.3 : 0.4 + rnd() * 0.3;
       m.visible = !(two && x < 1.2 && z > 1.8);                         // leaves room for the hint on phones
       m.position.set(x, ground(x, z) + 0.05, z); m.scale.setScalar(s); m.rotation.set(0.38 + rnd() * 0.3, rnd() * 6, (rnd() - 0.5) * 0.5, "ZXY");
     });
@@ -80,7 +82,7 @@ const Hero = (() => {
   const lookY = { v: 1.5 }, sway = { x: 0, y: 0 };
   function fit(w, h) {
     layout(w < 640);
-    const text = pitch.getBoundingClientRect(), top = hero.getBoundingClientRect().top, used = text.bottom - top, pad = two ? 74 : Math.min(76, h * 0.10), tall = two ? 6.35 : 4.15;
+    const text = pitch.getBoundingClientRect(), top = hero.getBoundingClientRect().top, used = text.bottom - top, pad = two ? 74 : Math.min(76, h * 0.10) + 38, tall = two ? 6.35 : 4.15;
     unit = Math.min(w / (two ? 6.9 : 14.4), Math.max(34, (h - used - pad - 12) / tall));
     halfW = w / unit / 2;
     camera.userData.dist = h / unit / 2 / Math.tan(camera.fov * Math.PI / 360); lookY.v = (h / 2 - pad) / unit;
@@ -127,7 +129,8 @@ const Hero = (() => {
     for (let i = 0; i < many; i++) { const h = hearts.find((h) => h.life <= 0); if (!h) return; Object.assign(h, { life: 1.3 + Math.random() * 0.5, vx: (Math.random() - 0.5) * 3, vy: 2.4 + Math.random() * 1.8, s: 0.26 + Math.random() * 0.2, r: Math.random() * 6 }); h.m.position.set(f.x + (Math.random() - 0.5) * 1.2, f.y + f.d.h * f.size * 0.9, f.z + 0.9); }
   }
 
-  let clock = 0, begun = false;
+  const tell = (f, what) => hero.dispatchEvent(new CustomEvent("rock", { detail: { f, what } }));   // front.js listens and shows the name card
+  let clock = 0, begun = false, after = null;
   const spot = new T.Vector3();
   function frame(dt, now) {
     if (!dt) settle();
@@ -142,8 +145,10 @@ const Hero = (() => {
     for (const f of friends) {   // keep each invisible button over its rock
       const w = f.d.w * f.size, hgt = f.d.h * f.size; spot.set(f.x, f.y + hgt / 2, f.z).project(camera);
       const k = camera.userData.dist / (camera.userData.dist - f.z), W = Math.max(46, w * unit * k), H = Math.max(46, hgt * unit * k);
-      f.handle.style.cssText = `width:${W.toFixed(1)}px;height:${H.toFixed(1)}px;transform:translate(${((spot.x + 1) / 2 * view.w - W / 2).toFixed(1)}px,${((1 - spot.y) / 2 * view.h - H / 2).toFixed(1)}px)`;
+      f.box = { x: (spot.x + 1) / 2 * view.w - W / 2, y: (1 - spot.y) / 2 * view.h - H / 2, w: W, h: H };
+      f.handle.style.cssText = `width:${W.toFixed(1)}px;height:${H.toFixed(1)}px;transform:translate(${f.box.x.toFixed(1)}px,${f.box.y.toFixed(1)}px)`;
     }
+    after?.(dt);
   }
 
   /* ---- hands ---- */
@@ -154,10 +159,10 @@ const Hero = (() => {
   const touch = (e, z) => { const b = canvas.getBoundingClientRect(); mouse.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(mouse, camera); sheet.set(new T.Vector3(0, 0, 1), -z); return ray.ray.intersectPlane(sheet, hitAt); };
   for (const f of friends) {
     const b = f.handle;
-    const hop = (dx = 0) => { hint.classList.add("gone"); love(f); if (isStill()) { f.x = clamp(f.x + dx, ...edge(f)); view.dirty = true; Stage.wake(); return; } f.vy = f === big ? 8.4 : 7.4; f.vx = dx * 4.4; f.vsquish = 3; Stage.wake(); };
+    const hop = (dx = 0) => { hint.classList.add("gone"); love(f); tell(f, "touch"); if (isStill()) { f.x = clamp(f.x + dx, ...edge(f)); view.dirty = true; Stage.wake(); return; } f.vy = f === big ? 8.4 : 7.4; f.vx = dx * 4.4; f.vsquish = 3; Stage.wake(); };
     b.addEventListener("pointerdown", (e) => {
       if (e.button) return; const p = touch(e, f.z); if (!p) return;
-      f.held = { dx: p.x - f.x, dy: p.y - f.y, x: f.x, y: f.y + (e.pointerType === "mouse" ? 0.14 : 0), px: e.clientX, py: e.clientY, far: 0 }; f.love = 3; b.setPointerCapture(e.pointerId); hint.classList.add("gone");
+      f.held = { dx: p.x - f.x, dy: p.y - f.y, x: f.x, y: f.y + (e.pointerType === "mouse" ? 0.14 : 0), px: e.clientX, py: e.clientY, far: 0 }; f.love = 3; b.setPointerCapture(e.pointerId); hint.classList.add("gone"); tell(f, "lift");
     });
     b.addEventListener("pointermove", (e) => {
       if (!f.held) { f.love = Math.max(f.love, 0.35); return; }
@@ -165,7 +170,7 @@ const Hero = (() => {
       const [lo, hi] = edge(f); f.held.x = clamp(p.x - f.held.dx, lo - 0.4, hi + 0.4); f.held.y = clamp(p.y - f.held.dy, (f === big ? base + 0.3 : ground(f.x, f.z)), view.h / unit - f.d.h * f.size - 0.9); f.love = 1;
       if (isStill()) { f.x = clamp(f.held.x, lo, hi); view.dirty = true; Stage.wake(); }
     });
-    const drop = (e) => { if (!f.held) return; const tap = e.type === "pointerup" && f.held.far < 8; f.held = null; if (tap) return hop(); f.vx = clamp(f.vx, -11, 11); f.vy = clamp(f.vy, -9, 8); };
+    const drop = (e) => { if (!f.held) return; const tap = e.type === "pointerup" && f.held.far < 8; f.held = null; if (tap) return hop(); tell(f, "touch"); f.vx = clamp(f.vx, -11, 11); f.vy = clamp(f.vy, -9, 8); };
     b.addEventListener("pointerup", drop); b.addEventListener("pointercancel", drop); b.addEventListener("lostpointercapture", drop);
     b.addEventListener("keydown", (e) => { const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (way) { e.preventDefault(); hop(way); } });
     b.addEventListener("click", (e) => { if (e.detail === 0) hop(); });
@@ -180,5 +185,5 @@ const Hero = (() => {
     friends.forEach((f, i) => { f.y = 14 + i * 5; f.vy = 0; });
     letters.forEach((l, i) => setTimeout(() => { l.go = true; }, 120 + i * 70));
   }
-  return { view, friends, floaters, love, settle };
+  return { view, friends, floaters, love, settle, onframe: (f) => { after = f; } };
 })();

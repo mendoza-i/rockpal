@@ -1,4 +1,5 @@
-"""The box a rock arrives in: pink card, heart-shaped air holes, straw and its papers.   python3 carrier.py [size %] [quality]"""
+"""The box a rock arrives in: pink card, heart-shaped air holes, straw and its papers.   python3 carrier.py [size %] [quality]
+   python3 pieces.py draws the things inside it one by one."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from house import *
 from mathutils import Matrix
@@ -7,7 +8,9 @@ def text(body, font, size, mat, m, depth=.004):
     cu = bpy.data.curves.new("t", "FONT"); cu.body = body; cu.font = bpy.data.fonts.load(os.path.join(HERE, font)); cu.size = size; cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.extrude = depth
     o = bpy.data.objects.new("t", cu); cu.materials.append(mat); bpy.context.collection.objects.link(o); o.matrix_world = m; return o
 
-def scene(pct, samples):
+def shoot(s, name): s.render.filepath = os.path.join(OUT2, name); bpy.ops.render.render(write_still=True); print("DONE", name)
+
+def scene(pct, samples, full=True, name="carrier.png"):
     s = reset(1400, 1180, samples); s.render.resolution_percentage = pct; world("#fff0f2", .62)
     light((-4.2, -4.6, 8), (0, 0, .9), (7, 7), 760, "#fff8f1"); side = [light((6, 1.5, 4), (0, 0, 1), (2, 5), 170), light((2.5, -8, 3), (0, 0, 1), (4, 4), 90, "#fff1f3")]
     cam = camera((-2.5, -12.6, 6.6), (.04, -.42, .92), 84); f = catcher(); spare_floor(side, f); f.data.materials.clear(); f.data.materials.append(flat("fl", "#ffe0e7", .9))
@@ -21,6 +24,7 @@ def scene(pct, samples):
     a = math.radians(68); L = 1.05; box((2 * W - .06, L, T), (0, D + math.cos(a) * L / 2, H + math.sin(a) * L / 2), inside, .02, (a, 0, 0)); slab(heart_(.26), 0, .1, M("lidheart", "#ff7d9e", .5), (-1.12, D + .17, H + .56), (a, 0, 0), .045)
     face_ = Matrix.Rotation(math.pi / 2, 4, "X"); y = -D - T / 2 - .004
     text("RockPal", "bagel.ttf", .46, white, Matrix.Translation((-.22, y, .52)) @ face_, .008); text("Handle with love", "gaegu.ttf", .27, berry, Matrix.Translation((-.22, y, .19)) @ face_)
+    if not full: return shoot(s, name)
     # straw, in soft party colours
     random.seed(4); cols = [M("s%d" % i, c, .7) for i, c in enumerate(("#ffe6a6", "#ffd98a", "#fff1cc", "#f6cb74"))]
     for c in cols:
@@ -45,6 +49,6 @@ def scene(pct, samples):
     m = paper(1.12, .86, (1.52, -1.70, .41), math.radians(74), math.radians(-14), [("Adoption papers", "bagel.ttf", .125, .27, berry), ("This rock now lives", "gaegu.ttf", .125, .09, grey), ("with someone who", "gaegu.ttf", .125, -.03, grey), ("will never walk it", "gaegu.ttf", .125, -.15, grey)])
     h = slab(heart_(.085), 0, .05, M("seal", "#ff7d9e", .4), (0, 0, 0), r=.02); h.matrix_world = m @ Matrix.Translation((.42, -.30, .015))
     paper(1.06, .72, (-1.42, -2.02, .014), 0, math.radians(15), [("Care guide", "bagel.ttf", .135, .20, berry), ("1. Put it down", "gaegu.ttf", .15, .0, grey), ("2. That was it", "gaegu.ttf", .15, -.16, grey)])
-    s.render.filepath = os.path.join(OUT2, "carrier.png"); bpy.ops.render.render(write_still=True); print("DONE carrier")
+    shoot(s, name)
 
 if __name__ == "__main__": scene(int(sys.argv[1]) if len(sys.argv) > 1 else 90, int(sys.argv[2]) if len(sys.argv) > 2 else 40)

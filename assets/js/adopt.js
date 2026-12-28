@@ -1,4 +1,4 @@
-/* ADOPT: three short steps (rock, clothes, name), then the papers.
+/* ADOPT: dress a rock, name it, and get its papers.
    Prices are read from the page, so change them in index.html and everything follows. */
 const Shop = (() => {
   const form = document.getElementById("papers"), model = document.querySelector(".model"), plate = document.getElementById("plate");
@@ -7,7 +7,7 @@ const Shop = (() => {
   const money = (n) => "$" + n.toFixed(2);
 
   const kinds = Object.fromEntries([...document.querySelectorAll(".kind")].map((el) => [el.dataset.rock, {
-    price: Number(el.dataset.price), title: el.querySelector("h2").textContent
+    price: Number(el.dataset.price), title: el.querySelector("h3").textContent
   }]));
   /* One price per rock, copied to every place that shows it */
   for (const [kind, { price }] of Object.entries(kinds)) {
@@ -64,26 +64,13 @@ const Shop = (() => {
     };
   })();
 
-  let step = 1;
   function update() {
     const c = choice();
     table.dress(c);
-    plate.textContent = c.name; plate.parentElement.hidden = !c.name;
+    plate.textContent = c.name || "Your rock";
     total.textContent = money(c.total);
-    submit.textContent = step < 3 ? "Next" : c.name ? `Adopt ${c.name}` : "Adopt a rock";
-    document.getElementById("sum").textContent = [c.title, ...c.extras.map((x) => x.name)].join(", ");
+    submit.textContent = c.name ? `Adopt ${c.name}` : "Adopt a rock";
   }
-
-  /* One step at a time. Back never loses an answer. */
-  const steps = [...form.querySelectorAll(".step")], back = document.getElementById("back"), progress = document.getElementById("progress");
-  function go(n, quiet) {
-    step = n;
-    steps.forEach((el) => { el.hidden = Number(el.dataset.step) !== n; });
-    form.querySelectorAll(".progress i").forEach((el, i) => el.classList.toggle("done", i < n));
-    progress.textContent = `Step ${n} of 3`; back.hidden = n === 1; update();
-    if (!quiet) (n === 3 ? nameBox : steps[n - 1].querySelector("input:checked")).focus({ preventScroll: true });
-  }
-  back.addEventListener("click", () => go(step - 1));
   form.addEventListener("input", (e) => {
     if (e.target === nameBox) fail("");
     update();
@@ -96,13 +83,11 @@ const Shop = (() => {
   document.getElementById("suggest").addEventListener("click", () => { turn = (turn + 1) % names.length; nameBox.value = names[turn]; fail(""); update(); });
 
   function pick(kind) { form.querySelector(`#rock-${kind}`).checked = true; update(); }
-  /* "Adopt this rock" already answers the first question, so it skips to the second */
-  document.getElementById("rock-adopt").addEventListener("click", (e) => { pick(e.currentTarget.dataset.pick); go(2, true); });
+  document.querySelectorAll("[data-pick]").forEach((a) => a.addEventListener("click", () => pick(a.dataset.pick)));
 
   /* The papers */
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (step < 3) return go(step + 1);
     const c = choice();
     if (!c.name) { fail("Give your rock a name first."); nameBox.focus(); return; }
     const photo = document.getElementById("cert-photo"); photo.src = table.photo(c); photo.alt = `${c.name}, ${c.extras.length ? "with a " + c.extras.map((x) => x.name).join(" and a ") : "looking its best"}`;
@@ -121,12 +106,13 @@ const Shop = (() => {
     say(await copy(document.getElementById("order")) ? "Copied. This is a demo shop, so nothing was sent or charged." : "Your browser blocked copying. The text is selected, so press Ctrl+C or hold to copy.");
   });
   document.getElementById("cert-close").addEventListener("click", () => paper.close());
+  paper.addEventListener("click", (e) => { if (e.target === paper) paper.close(); });
   const print = document.getElementById("cert-print");
   print.hidden = self !== top;                          // embedded previews can't print
-  print.addEventListener("click", () => { document.body.classList.add("printing"); window.print(); });
-  addEventListener("afterprint", () => document.body.classList.remove("printing"));
+  print.addEventListener("click", () => { document.body.classList.add("papers"); window.print(); });
+  addEventListener("afterprint", () => document.body.classList.remove("papers"));
 
-  go(1, true);
+  update();
   return { money, kinds, pick };
 })();
 
